@@ -6,6 +6,17 @@
   #                            zstd, metamath, Julia 1.13 (`julia`, the conformance ground truth)
   #                            and Julia 1.12 (`julia112`, the AD experiment), git, jq, Python
   #   nix develop .#lean       + elan: Lean toolchains are fetched per project by elan
+  #   nix develop .#wasm       + the wasm tests of sophia-interface, as CI's `wasm` job:
+  #                            wasm-bindgen-test-runner (at Cargo.lock's wasm-bindgen
+  #                            version), Node 22 and clang for SQLite's C; nixpkgs' rustc
+  #                            already has the wasm32-unknown-unknown target. Run with
+  #                            cargo test -p sophia-interface --no-default-features --features sqlite \
+  #                              --target wasm32-unknown-unknown --test wasm_read --test wasm_deep
+  #
+  # Every shell also offers Graphicle (`graphicle`, `graphicle-graph`), the code-graph and
+  # memory server for coding agents, from its prebuilt release, but only where the system has
+  # no `graphicle` of its own (Homebrew, install.sh): that one is then used, as before.
+  # `nix run .#graphicle -- ...` runs this one directly.
   #
   # Scripts (on the PATH in every shell, also `nix run .#<name>`):
   #
@@ -65,9 +76,49 @@
           '';
         };
       };
+      # Graphicle's prebuilt release for each system; to update, set `version` and the three
+      # hashes (each release publishes graphicle-<version>-<target>.tar.gz.sha256).
+      graphicle = pkgs:
+        let
+          version = "0.1.19";
+          releases = {
+            x86_64-linux = { target = "x86_64-unknown-linux-gnu"; hash = "sha256-MhDu1FEDuMJlb3yquuLF1EeUc/FUgvhSrGJxYiTunio="; };
+            aarch64-linux = { target = "aarch64-unknown-linux-gnu"; hash = "sha256-n05T9w8jV/eHJ4P85WlpO9aeEjpf/en+zdTFmz94Wlg="; };
+            aarch64-darwin = { target = "aarch64-apple-darwin"; hash = "sha256-OWnKaJesl455UU2SpI2lh+NE55bMuZOmoQ/JVaHHDuI="; };
+          };
+          release = releases.${pkgs.stdenv.hostPlatform.system};
+        in
+        pkgs.stdenv.mkDerivation {
+          pname = "graphicle";
+          inherit version;
+          src = pkgs.fetchurl {
+            url = "https://github.com/graphicle-ai/graphicle/releases/download/v${version}/graphicle-${version}-${release.target}.tar.gz";
+            inherit (release) hash;
+          };
+          sourceRoot = "graphicle-${version}-${release.target}";
+          # The Linux programs link glibc, zlib and libgcc_s dynamically.
+          nativeBuildInputs = pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.autoPatchelfHook ];
+          buildInputs = pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.zlib pkgs.stdenv.cc.cc.lib ];
+          dontConfigure = true;
+          dontBuild = true;
+          installPhase = ''
+            install -Dm755 graphicle graphicle-graph -t $out/bin
+            mkdir -p $out/share/doc/graphicle
+            cp -r LICENSE NOTICE NOTICE.md README.md CHANGELOG.md licenses $out/share/doc/graphicle/
+          '';
+          meta = {
+            description = "Code graph and project memory for coding agents (prebuilt release)";
+            homepage = "https://github.com/graphicle-ai/graphicle";
+            license = pkgs.lib.licenses.asl20;
+            sourceProvenance = [ pkgs.lib.sourceTypes.binaryNativeCode ];
+            platforms = builtins.attrNames releases;
+            mainProgram = "graphicle";
+          };
+        };
     in
     {
       packages = forAllSystems (pkgs: {
+        graphicle = graphicle pkgs;
         # Julia 1.12, as Lenticulum.jl and the AD experiment use; its install check runs Julia's
         # whole test suite, so it is off (as in LenticulumLM).
         julia112 = pkgs.julia_112-bin.overrideAttrs (_: { doInstallCheck = false; });
@@ -75,7 +126,7 @@
 
       apps = forAllSystems (pkgs: nixpkgs.lib.mapAttrs
         (name: drv: { type = "app"; program = "${drv}/bin/${name}"; })
-        (scripts pkgs));
+        (scripts pkgs // { graphicle = graphicle pkgs; }));
 
       devShells = forAllSystems (pkgs:
         let
@@ -102,9 +153,21 @@
 
           env = ''
             export SOPHIA_ROOT="$PWD"
+            # Graphicle from the flake only where the system has none: its two programs come
+            # as a pair from one release, so a system `graphicle` keeps its own engine.
+            command -v graphicle >/dev/null || export PATH="$PATH:${self.packages.${system}.graphicle}/bin"
             export SOPHIA_CORPORA="''${SOPHIA_CORPORA:-$HOME/.cache/sophia-corpora}"
             export RUST_SRC_PATH="${pkgs.rustPlatform.rustLibSrc}"
           '';
+
+          # wasm-bindgen-test-runner must be the wasm-bindgen crate's version in Cargo.lock
+          # (CI reads it from there too), so the nixpkgs attribute is chosen from the lock.
+          wasmBindgenVersion = (nixpkgs.lib.findFirst (p: p.name == "wasm-bindgen")
+            (throw "Cargo.lock has no wasm-bindgen")
+            (builtins.fromTOML (builtins.readFile ./Cargo.lock)).package).version;
+          wasmBindgenAttr = "wasm-bindgen-cli_" + builtins.replaceStrings [ "." ] [ "_" ] wasmBindgenVersion;
+          wasm-bindgen-cli = pkgs.${wasmBindgenAttr} or (throw
+            "nixpkgs has no ${wasmBindgenAttr} for Cargo.lock's wasm-bindgen ${wasmBindgenVersion}; update the nixpkgs input or the lock");
 
           shell = { name, extra ? [ ], hook ? "" }: pkgs.mkShell {
             inherit name;
@@ -121,6 +184,16 @@
             extra = [ pkgs.elan ];
             hook = ''
               export ELAN_HOME="''${ELAN_HOME:-$HOME/.elan}"
+            '';
+          };
+          wasm = shell {
+            name = "wasm";
+            extra = [ wasm-bindgen-cli pkgs.nodejs_22 pkgs.llvmPackages.clang-unwrapped pkgs.llvmPackages.bintools-unwrapped ];
+            hook = ''
+              export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
+              # The unwrapped clang: Nix's cc wrapper adds host flags that do not suit wasm32.
+              export CC_wasm32_unknown_unknown=${pkgs.llvmPackages.clang-unwrapped}/bin/clang
+              export AR_wasm32_unknown_unknown=${pkgs.llvmPackages.bintools-unwrapped}/bin/llvm-ar
             '';
           };
         });
