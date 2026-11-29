@@ -6,6 +6,12 @@
   #                            zstd, metamath, Julia 1.13 (`julia`, the conformance ground truth)
   #                            and Julia 1.12 (`julia112`, the AD experiment), git, jq, Python
   #   nix develop .#lean       + elan: Lean toolchains are fetched per project by elan
+  #   nix develop .#wasm       + the wasm tests of sophia-interface, as CI's `wasm` job:
+  #                            wasm-bindgen-test-runner (at Cargo.lock's wasm-bindgen
+  #                            version), Node 22 and clang for SQLite's C; nixpkgs' rustc
+  #                            already has the wasm32-unknown-unknown target. Run with
+  #                            cargo test -p sophia-interface --no-default-features --features sqlite \
+  #                              --target wasm32-unknown-unknown --test wasm_read --test wasm_deep
   #
   # Every shell also offers Graphicle (`graphicle`, `graphicle-graph`), the code-graph and
   # memory server for coding agents, from its prebuilt release, but only where the system has
@@ -154,6 +160,15 @@
             export RUST_SRC_PATH="${pkgs.rustPlatform.rustLibSrc}"
           '';
 
+          # wasm-bindgen-test-runner must be the wasm-bindgen crate's version in Cargo.lock
+          # (CI reads it from there too), so the nixpkgs attribute is chosen from the lock.
+          wasmBindgenVersion = (nixpkgs.lib.findFirst (p: p.name == "wasm-bindgen")
+            (throw "Cargo.lock has no wasm-bindgen")
+            (builtins.fromTOML (builtins.readFile ./Cargo.lock)).package).version;
+          wasmBindgenAttr = "wasm-bindgen-cli_" + builtins.replaceStrings [ "." ] [ "_" ] wasmBindgenVersion;
+          wasm-bindgen-cli = pkgs.${wasmBindgenAttr} or (throw
+            "nixpkgs has no ${wasmBindgenAttr} for Cargo.lock's wasm-bindgen ${wasmBindgenVersion}; update the nixpkgs input or the lock");
+
           shell = { name, extra ? [ ], hook ? "" }: pkgs.mkShell {
             inherit name;
             packages = base ++ extra;
@@ -169,6 +184,16 @@
             extra = [ pkgs.elan ];
             hook = ''
               export ELAN_HOME="''${ELAN_HOME:-$HOME/.elan}"
+            '';
+          };
+          wasm = shell {
+            name = "wasm";
+            extra = [ wasm-bindgen-cli pkgs.nodejs_22 pkgs.llvmPackages.clang-unwrapped pkgs.llvmPackages.bintools-unwrapped ];
+            hook = ''
+              export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
+              # The unwrapped clang: Nix's cc wrapper adds host flags that do not suit wasm32.
+              export CC_wasm32_unknown_unknown=${pkgs.llvmPackages.clang-unwrapped}/bin/clang
+              export AR_wasm32_unknown_unknown=${pkgs.llvmPackages.bintools-unwrapped}/bin/llvm-ar
             '';
           };
         });
