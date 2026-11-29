@@ -53,6 +53,8 @@ Every `.rs` file has a `.md` sibling of the same name explaining it. The index i
 **Tools** come from `flake.nix`:
 - `nix develop` gives Rust, sqlite3, zstd, metamath, Julia 1.13 (`julia`) and 1.12 (`julia112`);
 - `nix develop .#lean` adds elan;
+- `nix develop .#wasm` adds what CI's wasm job uses: `wasm-bindgen-test-runner` at Cargo.lock's wasm-bindgen version, Node 22 and clang, with the cargo runner set;
+- every shell has Graphicle (`graphicle`, `graphicle-graph`) from its prebuilt release, unless the system already has a `graphicle`; also `nix run .#graphicle`;
 - `sophia-corpora` clones set.mm into `$SOPHIA_CORPORA` (default `~/.cache/sophia-corpora`);
 - `sophia-mathlib` fetches Mathlib with its build cache and builds lean4export (several GB).
 

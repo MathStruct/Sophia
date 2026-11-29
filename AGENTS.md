@@ -59,6 +59,7 @@ was built as the editor for **Lenticulum.jl**; the three are designed together (
 ```sh
 nix develop                 # Rust, sqlite3, zstd, metamath, Julia 1.13 (julia) and 1.12 (julia112)
 nix develop .#lean          # + elan
+nix develop .#wasm          # + wasm-bindgen-test-runner, Node 22, clang: CI's wasm job
 sophia-corpora              # clones set.mm into $SOPHIA_CORPORA (~/.cache/sophia-corpora)
 sophia-mathlib              # Mathlib, its build cache, lean4export (several GB)
 cargo test --workspace --all-features
