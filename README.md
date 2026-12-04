@@ -1,5 +1,8 @@
 # Sophia
 
+> [!IMPORTANT]
+> **Moved to [MathStruct/Moonkale](https://github.com/MathStruct/Moonkale) (2026-12-04):** Sophia has been merged into the Moonkale monorepo under [`sophia/`](https://github.com/MathStruct/Moonkale/tree/master/sophia) with its full git commit history, Cargo crates, open issues, and documentation vault ([mathstruct.org/Moonkale/sophia/Sophia](https://mathstruct.org/Moonkale/sophia/Sophia)). This standalone repository is now archived for historical reference.
+
 **This repository is an experiment: We currently do not know much about the topic at all, so we query  a lot in order to gain understanding. However it is already the main code parsing backend for [Moonkale](https://mathstruct.org/Moonkale). And considered as model compiler for [Lenticulum](https://mathstruct.org/Lenticulum.jl). Whether we can hit all specifications the sophialang sub project has is to be discovered.**
 
 Regardless of that if you have any feed back w.r.t. such an undertaking send us a message.
