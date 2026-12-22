@@ -38,7 +38,7 @@ Daniel leans to 4, which holds only if 1 holds on Sophia's side.
 
 ## Done (2026-10-24): step 1a
 
-- `sophia_hash::deep::grow` ([[deep]]): `stacker::maybe_grow` on native targets; a marked placeholder on wasm32, to be replaced.
+- `sophia_hash::deep::grow` (a module since removed): `stacker::maybe_grow` on native targets; a marked placeholder on wasm32, to be replaced.
 - Through it, at every level: encode, decode, `for_each_name`, `Term::walk` / `map` / `Clone` / `PartialEq` / `Hash` / `Debug`, the parser (`expr`, `atom`), the elaborator, the printer (`term_level`, `occurs`), `SExpr`'s `Clone` / `PartialEq` / `Debug` / `Drop`. `Term`'s `Drop` is iterative.
 - The parser's depth limit (128) is replaced by a node budget (`Limits::max_nodes`, 2²⁰); `parse_text` no longer starts a 64 MiB thread.
 - **Tests** (`crates/sophialang-syntax/tests/deep.rs`): sum, lambda and let chains 100 000 deep, on a 256 KiB thread: encode, decode, clone, eq, hash, Debug, walk, map; and print and parse back to the same id (sum in the julia profile, lambda in rust). 2.0 s release, 5.3 s debug. The old round-trip test that expected 300 nested parentheses to be refused now expects them to parse.

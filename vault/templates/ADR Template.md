@@ -1,6 +1,6 @@
 #design
 
-> **Status: proposed (YYYY-MM-DD, author).** Related: [[…]], Requirements SR-nn.
+> **Status: proposed (YYYY-MM-DD, author).** Related: …, Requirements SR-nn.
 
 ## Context
 
