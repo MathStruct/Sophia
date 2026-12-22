@@ -100,27 +100,27 @@ the Languages note.
 ## Website
 
 The vault is published at <https://mathstruct.org/Sophia/>, built with
-[MathStruct's Quartz](https://github.com/MathStruct/quartz): Quartz 4 plus the plugins all
-MathStruct sites share, which match the vault's Obsidian plugins:
+[icosahedrite](https://github.com/MathStruct/Icosahedrite), the engine all
+MathStruct sites share, whose plugins match the vault's Obsidian plugins:
 
 - ` ```tikz ` fences in the **Inline TikZ** format (`\usepackage` lines, then a full `\begin{document} … \end{document}`) are compiled to SVG with `node-tikzjax`, with a dark-mode variant, and cached by content hash in `site/.tikz-cache` (committed, so CI does not recompile every diagram). TikZJax ships a small TeX distribution: a macro it lacks (`\llbracket` from `stmaryrd`, say) has to be defined in the preamble.
 - Math: every formula is offered to Typst first (**Wypst** syntax), and anything Typst rejects falls through to KaTeX, so a stray LaTeX formula still renders. Pin a page with `math: typst` or `math: latex` frontmatter to forbid the other syntax. The build prints a `Mixed math in …` line for every note that used both.
 - **Markdown Tabs** blocks.
-- The `# Note Name` heading each note opens with is dropped, since Quartz renders the note name as the title.
+- The `# Note Name` heading each note opens with is dropped, since the site renders the note name as the title.
 
-`site/` holds only what is particular to this site: `quartz.config.ts` and `quartz.layout.ts` (calls to the shared preset), `build.sh` (fetches the shared Quartz into `site/.quartz/` and builds) and `.tikz-cache/`. A change to the plugins or the theme goes to MathStruct/quartz and reaches all sites.
+`site/` holds only what is particular to this site: `site.config.ts` (its options), `build.sh` (fetches the engine into `site/.quartz/` and builds) and `.tikz-cache/`. A change to the plugins or the theme goes to MathStruct/Icosahedrite and reaches all sites.
 
-The content directory is the repository root, so `crates/**/*.md` and `attic/**/*.md` are published next to `vault/` and the `[[wikilinks]]` in `Code Map.md` resolve. `site/quartz.config.ts` lists what is *not* published: `site/`, `.obsidian/`, `meta/`, this README (the site has its own `index.md`), and the `.rs`/`.jl`/`.toml` sources themselves.
+The content directory is the repository root, so `crates/**/*.md` and `attic/**/*.md` are published next to `vault/` and the `[[wikilinks]]` in `Code Map.md` resolve. `site/site.config.ts` lists what is *not* published: `site/`, `.obsidian/`, `meta/`, this README (the site has its own `index.md`), and the `.rs`/`.jl`/`.toml` sources themselves.
 
 Local preview:
 
 ```bash
-site/build.sh --serve           # needs git and Node 22+
+site/build.sh --serve           # needs git and Node 22.18+
 ```
 
 Then open <http://localhost:8080>; it rebuilds as you edit.
 
-Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages (the workflow enables Pages with source "GitHub Actions" on first run). A pull request is built too, and the rendered site is attached to the run as the `site` artifact. The site is served as a project page of the organisation, under its custom domain: `baseUrl` in `site/quartz.config.ts` is `mathstruct.org/Sophia`.
+Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages (the workflow enables Pages with source "GitHub Actions" on first run). A pull request is built too, and the rendered site is attached to the run as the `site` artifact. The site is served as a project page of the organisation, under its custom domain: `baseUrl` in `site/site.config.ts` is `mathstruct.org/Sophia`.
 
 ## Milestones in brief
 
