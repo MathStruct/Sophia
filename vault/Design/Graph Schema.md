@@ -4,7 +4,7 @@
 >
 > Theory (CT-ML wiki): [Attributed C-Set](https://mathstruct.org/CategoryTheory-ML-Wiki/Attributed-C-Set) · [Algebraic Database](https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Database) · [Data Migration Functor](https://mathstruct.org/CategoryTheory-ML-Wiki/Data-Migration-Functor) · [Provenance Semiring](https://mathstruct.org/CategoryTheory-ML-Wiki/Provenance-Semiring)
 
-What the nodes and edges actually are. This is the schema [[The Original Idea]] invites anyone to disagree with and migrate away from, so it is written to be replaceable: nothing outside this note and [[schema]] should know the concrete labels.
+What the nodes and edges actually are. This is the schema [[The Original Idea]] invites anyone to disagree with and migrate away from, so it is written to be replaceable: nothing outside this note and the modules that implement it ([[sophia_store]] and [[sqlite]]) should know the concrete labels.
 
 ## Universal node properties
 

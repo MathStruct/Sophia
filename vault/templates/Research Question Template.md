@@ -1,6 +1,6 @@
 #open-problem
 
-> **Status: open (YYYY-MM-DD).** Area: … · Prerequisites: … · Related: [[…]].
+> **Status: open (YYYY-MM-DD).** Area: … · Prerequisites: … · Related: …
 >
 > Sources: papers, then `code:`. Say whether the question is original to this vault.
 

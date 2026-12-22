@@ -2,7 +2,7 @@
 
 > CI checks part 9 of [[Julia Conformance]] (include order) against committed Julia truth, without invoking Julia. Source: `includes.rs`.
 >
-> Sources: code: `includes.rs`, `julia-semantics/includes/truth.tsv`, `julia-semantics/includes.jl` ([[includes]]), `src/conformance.rs` (`include_ledger`), `src/module.rs` (`discover`)
+> Sources: code: `includes.rs`, `julia-semantics/includes/truth.tsv`, `julia-semantics/includes.jl` ([[crates/sophia-ingest/tests/julia-semantics/includes|includes]]), `src/conformance.rs` (`include_ledger`), `src/module.rs` (`discover`)
 
 ```sh
 cargo test -p sophia-ingest --test includes
